@@ -1,0 +1,30 @@
+# PocketRUA SFT configuration for Qwen3.5-2B (Recipe B: Multi-Embodiment Action-Reasoning, <=32k)
+# Stage 1: Epoch 1 from base Qwen3.5-2B weights at lr=1e-5 (DeepSpeed ZeRO-2 + CPU offload).
+# Note: validated on 1 x RTX 4090 (NPROC_PER_NODE=1, ga=16) and 2 x RTX 4090 (NPROC_PER_NODE=2, ga=8)
+#       with global_batch_size=16 (24,849 train / 242 val turns, 1,554 steps/epoch).
+#
+# Usage:
+#   MODEL_PATH=./data/models/Qwen3.5-2B DATA_DIR=./data/Fast-RUA-SFT-Action-Reasoning-le32k \
+#   OUTPUT_DIR=./runs/sft-2b-recipeb-ep1 CONFIG=sft/configs/qwen3_5_2b_recipeb_ep1.yaml \
+#     bash sft/scripts/run_sft_qwen35.sh 2B
+
+model_family: qwen27b
+deepspeed: zero2_qwen27b_cpuoffload.json
+
+nnodes: 1
+nproc_per_node: 2
+micro_batch: 1
+global_batch_size: 16
+
+epochs: 1
+lr: 1.0e-5
+lr_scheduler_type: cosine
+warmup_ratio: 0.03
+weight_decay: 0.0
+max_grad_norm: 1.0
+seed: 42
+data_seed: 42
+activation_offload: false
+
+max_length: 32768
+teacher_sample_percent: 50

@@ -1,0 +1,22 @@
+# Hardware preset: 2 x RTX 4090 48GB per node (small backbones: Qwen3.5-0.8B / 4B)
+# Rollout: 1 x TP1 replica per GPU on vLLM native prefix cache (sdpa attention; no TRT-LLM, no LMCache)
+# Trainer: FSDP2 (one shard group over both GPUs), optimizer/param offload on to fit 48GB cards.
+# Not validated yet: start with BATCH=8, N=8 and a single node (TRAINER_NNODES=1, ROLLOUT_NNODES=1).
+gpus_per_node: 2
+tensor_model_parallel_size: 1
+ulysses_sequence_parallel_size: 1
+fsdp_size: 2
+attn_implementation: sdpa
+gradient_checkpointing_retain_attention: true
+enable_activation_offload: true
+# per-GPU token cap for the actor's forward/backward (x SP 1); must fit observed 40k+ tool trajectories
+ppo_max_token_len_per_gpu: 65536
+use_trtllm_attention: false
+lmcache:
+  enable: false
+transfer_queue_node_resource: trainer   # serial mode: one hybrid pool labelled "trainer", no separate rollout node
+param_offload: true
+optimizer_offload: true
+optimizer_offload_step: true
+use_liger: true
+standalone_gpu_memory_utilization: 0.45

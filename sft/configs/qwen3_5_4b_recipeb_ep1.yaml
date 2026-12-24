@@ -1,0 +1,22 @@
+# Qwen3.5-4B Recipe-B, matching the 2B full Action-Reasoning <=32k recipe.
+# Stage 1: one epoch from the base model at lr=1e-5.
+model_family: qwen27b
+deepspeed: zero2_qwen27b_cpuoffload.json
+
+nnodes: 1
+nproc_per_node: 2
+micro_batch: 1
+global_batch_size: 16
+
+epochs: 1
+lr: 1.0e-5
+lr_scheduler_type: cosine
+warmup_ratio: 0.03
+weight_decay: 0.0
+max_grad_norm: 1.0
+seed: 42
+data_seed: 42
+activation_offload: false
+
+max_length: 32768
+teacher_sample_percent: 50

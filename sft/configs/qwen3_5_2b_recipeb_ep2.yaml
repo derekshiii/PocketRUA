@@ -1,0 +1,30 @@
+# PocketRUA SFT configuration for Qwen3.5-2B (Recipe B: Multi-Embodiment Action-Reasoning, <=32k)
+# Stage 2: Epoch 2 from Stage-1 exported weights with a FRESH optimizer and lr=4e-6.
+# Produces the Qwen3.5-2B SFT checkpoint used to initialize Stage-2 Clean-RL.
+#
+# Usage:
+#   MODEL_PATH=./runs/sft-2b-recipeb-ep1/checkpoint-1554 \
+#   DATA_DIR=./data/Fast-RUA-SFT-Action-Reasoning-le32k \
+#   OUTPUT_DIR=./runs/sft-2b-recipeb-ep2 CONFIG=sft/configs/qwen3_5_2b_recipeb_ep2.yaml \
+#     bash sft/scripts/run_sft_qwen35.sh 2B
+
+model_family: qwen27b
+deepspeed: zero2_qwen27b_cpuoffload.json
+
+nnodes: 1
+nproc_per_node: 2
+micro_batch: 1
+global_batch_size: 16
+
+epochs: 1
+lr: 4.0e-6
+lr_scheduler_type: cosine
+warmup_ratio: 0.05
+weight_decay: 0.0
+max_grad_norm: 1.0
+seed: 43
+data_seed: 43
+activation_offload: false
+
+max_length: 32768
+teacher_sample_percent: 50
