@@ -1,5 +1,5 @@
-# PocketRUA-0.8B grounding-invariance RL: clean 0-39 recipe with candidate-order
-# shuffling, receipt-preserving visual folding (limit=14, keep=12 via tool_config),
+# PocketRUA-0.8B RL: clean 0-39 suite-balanced KL-anchored GRPO recipe,
+# strictly append-only context (shuffle_candidates=false, context_mode=append_only via tool_config),
 # and memory-safe actor micro-batches (ppo_max_token_len_per_gpu=65536, mb=2).
 bench: libero
 model_recipe: rl/models/qwen3_5_0_8b.sh

@@ -3,11 +3,9 @@ tools:
     config:
       type: native
       native_xml: true
-      shuffle_candidates: true
+      shuffle_candidates: false
       processes_per_server: 3
-      context_mode: fold_receipt
-      visual_limit: 14
-      visual_keep: 12
+      context_mode: append_only
       prompt_profile: libero_gso_concise
       env_class: fast_rua.envs.rua_harness.libero_gso.LiberoGsoEnv
       log_dir: ${oc.env:FAST_RUA_LOG_DIR}

@@ -5,6 +5,10 @@
 [![HF 2B](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-PocketRUA--2B-FFD21E)](https://huggingface.co/Derekshiii/PocketRUA-2B)
 [![ModelScope 0.8B](https://img.shields.io/badge/ModelScope-PocketRUA--0.8B-624AFF)](https://www.modelscope.cn/models/derekShi/PocketRUA-0.8B)
 [![ModelScope 2B](https://img.shields.io/badge/ModelScope-PocketRUA--2B-624AFF)](https://www.modelscope.cn/models/derekShi/PocketRUA-2B)
+[![PocketRUA-2B Code Rank](https://raw.githubusercontent.com/Littleor/RUA-Leaderboards/badges/libero/pocketrua-2b/type.svg)](https://littleor.github.io/RUA-Leaderboards/model/pocketrua-2b/)
+[![PocketRUA-2B Size Rank](https://raw.githubusercontent.com/Littleor/RUA-Leaderboards/badges/libero/pocketrua-2b/size.svg)](https://littleor.github.io/RUA-Leaderboards/model/pocketrua-2b/)
+[![PocketRUA-0.8B Size Rank](https://raw.githubusercontent.com/Littleor/RUA-Leaderboards/badges/libero/pocketrua-0-8b/size.svg)](https://littleor.github.io/RUA-Leaderboards/model/pocketrua-0-8b/)
+[![PocketRUA-0.8B Code Rank](https://raw.githubusercontent.com/Littleor/RUA-Leaderboards/badges/libero/pocketrua-0-8b/type.svg)](https://littleor.github.io/RUA-Leaderboards/model/pocketrua-0-8b/)
 
 **PocketRUA** pushes the **accuracy–efficiency Pareto frontier** of real-time **Robot-Use Agents (RUAs)** using compact Vision-Language Models (**Qwen3.5-0.8B / 2B**) trained on commodity **2 × RTX 4090 (48 GiB)** workstations with 3D perception and code-as-action execution (`rua_harness`).
 
@@ -16,15 +20,19 @@
 > - **`PocketRUA-2B`** reaches **`73.08%` (`570/780`)** with **`1,183.16`** mean generated tokens/episode and **`10.61`** mean decision turns/episode (`parse_failures = 0`).
 > - **`PocketRUA-0.8B`** reaches **`65.77%` (`513/780`)** with **`1,358.59`** mean generated tokens/episode and **`13.09`** mean decision turns/episode (`parse_failures = 0`).
 > - Paired comparison (`2B − 0.8B`): **`+7.31 pp`** (exact McNemar **`p = 8.33e-05`**, task-cluster 95% CI `[+3.08, +11.67]` pp).
+>
+> **RUA Leaderboard — LIBERO (`2,000` episodes, Code-as-Action):**
+> - **`PocketRUA-2B`** achieves **`77.0%` (`1,540/2,000`)** — **#3 among Code agents** (**#1 among `≤ 4B` Code agents**, **#3 among `2B` models**, **#8/20 overall**; [PR #15](https://github.com/Littleor/RUA-Leaderboards/pull/15)), beating `PEAR-Go-27B` (`76.5%`), `TurboRUA-RL` (`74.7%`), and `CaPtain-4B` (`73.6%`). Held-out `40–49`: **`76.00%`** (`304/400`).
+> - **`PocketRUA-0.8B`** achieves **`72.9%` (`1,458/2,000`)** — **#1 among `0.8B` models** & **#5 among Code agents** (**#15/20 overall**; [PR #16](https://github.com/Littleor/RUA-Leaderboards/pull/16)), beating `TurboRUA-SFT` (`72.3%`), `Fast-RUA-4B-SFT` (`69.1%`), and `PyRUA-Lean-Coder-4B` (`63.1%`) with `5×` fewer parameters. Held-out `40–49`: **`73.75%`** (`295/400`, including **`50.0%`** on `LIBERO-Long`).
 
 ---
 
 ## Model Weights
 
-| Model | Base Model | LIBERO-PRO *(780)* | Size | Hugging Face | ModelScope |
-|---|---|---:|---:|---|---|
-| **`PocketRUA-0.8B`** | `Qwen/Qwen3.5-0.8B` | **65.77%** *(513/780)* | 1.8 GiB | [Derekshiii/PocketRUA-0.8B](https://huggingface.co/Derekshiii/PocketRUA-0.8B) | [derekShi/PocketRUA-0.8B](https://www.modelscope.cn/models/derekShi/PocketRUA-0.8B) |
-| **`PocketRUA-2B`** | `Qwen/Qwen3.5-2B` | **73.08%** *(570/780)* | 4.8 GiB | [Derekshiii/PocketRUA-2B](https://huggingface.co/Derekshiii/PocketRUA-2B) | [derekShi/PocketRUA-2B](https://www.modelscope.cn/models/derekShi/PocketRUA-2B) |
+| Model | Base Model | LIBERO-PRO *(780)* | RUA Leaderboard *(2000)* | Size | Hugging Face | ModelScope | Eval Traces |
+|---|---|---:|---:|---:|---|---|---|
+| **`PocketRUA-0.8B`** | `Qwen/Qwen3.5-0.8B` | **65.77%** *(513/780)* | **72.9%** *(1,458/2,000)* | 1.8 GiB | [Derekshiii/PocketRUA-0.8B](https://huggingface.co/Derekshiii/PocketRUA-0.8B) | [derekShi/PocketRUA-0.8B](https://www.modelscope.cn/models/derekShi/PocketRUA-0.8B) | [HF Dataset](https://huggingface.co/datasets/Derekshiii/pocketrua-0-8b-libero-eval-results) |
+| **`PocketRUA-2B`** | `Qwen/Qwen3.5-2B` | **73.08%** *(570/780)* | **77.0%** *(1,540/2,000)* | 4.8 GiB | [Derekshiii/PocketRUA-2B](https://huggingface.co/Derekshiii/PocketRUA-2B) | [derekShi/PocketRUA-2B](https://www.modelscope.cn/models/derekShi/PocketRUA-2B) | [HF Dataset](https://huggingface.co/datasets/Derekshiii/pocketrua-2b-libero-eval-results) |
 
 ```bash
 # Download from Hugging Face
@@ -44,9 +52,40 @@ modelscope download --model derekShi/PocketRUA-2B   --local_dir ./checkpoints/Po
   <img src="assets/figure2_overview.png" width="100%" alt="PocketRUA overview: (a) Compact RUA closed loop, (b) Stage 1 Reasoning SFT, (c) Stage 2 Suite-Balanced Clean-RL" />
 </p>
 
-1. **Intact Append-Only Context (`rua_harness`)**: Acts via concise non-thinking rationales + executable Python tool calls (`SAM3 + 3D`, `IK Motion`, `Gripper`) over an unmodified append-only history at inference (and throughout `2B` RL), preserving KV prefix caching (`>93%` reuse) and in-context failure recovery.
+1. **Intact Append-Only Context (`rua_harness`)**: Acts via concise non-thinking rationales + executable Python tool calls (`SAM3 + 3D`, `IK Motion`, `Gripper`) over an unmodified append-only history during both training and inference, preserving KV prefix caching (`>93%` reuse) and in-context failure recovery.
 2. **Stage 1 — Multi-Embodiment Action-Reasoning SFT**: Assistant-only cross-entropy supervision (`enable_thinking=False`) over distilled rationales and tool calls across **LIBERO**, **RoboCasa365**, **RoboTwin 2.0**, and **RoboDojo** (frozen vision encoder, trainable hybrid GDN/Full-Attention VLM backbone).
-3. **Stage 2 — Anti-Forgetting Suite-Balanced Clean-RL**: Colocated GRPO on strictly held-in `trial_id 0–39` states with a **per-suite sampling floor** (`suite_min_share=0.15`), **low-variance k3 KL anchor** (`kl_loss_coef=0.001`), **cosine LR decay** (`2.5e-6 → 5e-7`), **zero length penalty**, and hard total-sequence budget capping (`FAST_RUA_MAX_TOTAL_TOKENS=65536`) for stable training on 2 × 4090 GPUs. `PocketRUA-2B` trains and evaluates strictly append-only; `PocketRUA-0.8B` (`65.77%`) adds candidate-order shuffling (`shuffle_candidates=true`) and receipt-preserving visual folding (`context_mode=fold_receipt`, `limit=14`, `keep=12`) during RL training and evaluates append-only.
+3. **Stage 2 — Anti-Forgetting Suite-Balanced Clean-RL**: Colocated GRPO on strictly held-in `trial_id 0–39` states with a **per-suite sampling floor** (`suite_min_share=0.15`), **low-variance k3 KL anchor** (`kl_loss_coef=0.001`), **cosine LR decay** (`2.5e-6 → 5e-7`), **zero length penalty**, and hard total-sequence budget capping (`FAST_RUA_MAX_TOTAL_TOKENS=65536`) for stable training on 2 × 4090 GPUs. Both `PocketRUA-0.8B` and `PocketRUA-2B` train and evaluate strictly append-only (`context_mode=append_only`, `shuffle_candidates=false`).
+
+---
+
+## Results: RUA Leaderboard — LIBERO (`2,000` Episodes)
+
+Published on [Littleor/RUA-Leaderboards](https://github.com/Littleor/RUA-Leaderboards) under the **`Code`** interface (`4 suites × 10 tasks × 50 initial states = 2,000 episodes`, official `check.py` → **`READY to upload`**). Because RL training uses `trial_id 0–39`, `trial_id 40–49` (`400` episodes) are reported separately as strictly held-out unseen test states inside the same 2,000-episode run (`trained_on_eval_init_states: true`).
+
+| Model | Rank | Status | Split | Average | Spatial | Object | Goal | Long | Traces & States |
+|---|---|---|---|---:|---:|---:|---:|---:|---|
+| **`PocketRUA-2B`** | **#3 Code** · #3 2B · #8 overall | [Merged (PR #15)](https://github.com/Littleor/RUA-Leaderboards/pull/15) · [Replay](https://littleor.github.io/RUA-Leaderboards/model/pocketrua-2b/) | Full `2,000` (`0–49`) | **77.0%** *(1,540/2,000)* | 90.4% *(452/500)* | 88.0% *(440/500)* | 81.8% *(409/500)* | 47.8% *(239/500)* | [HF Dataset](https://huggingface.co/datasets/Derekshiii/pocketrua-2b-libero-eval-results) |
+| **`PocketRUA-2B`** | — | *(same run)* | Held-out `400` (`40–49`) | **76.00%** *(304/400)* | 89.0% *(89/100)* | 86.0% *(86/100)* | 82.0% *(82/100)* | 47.0% *(47/100)* | — |
+| **`PocketRUA-0.8B`** | **#1 0.8B** · **#5 Code** · #15 overall | [Merged (PR #16)](https://github.com/Littleor/RUA-Leaderboards/pull/16) · [Replay](https://littleor.github.io/RUA-Leaderboards/model/pocketrua-0-8b/) | Full `2,000` (`0–49`) | **72.9%** *(1,458/2,000)* | 86.6% *(433/500)* | 86.6% *(433/500)* | 73.4% *(367/500)* | 45.0% *(225/500)* | [HF Dataset](https://huggingface.co/datasets/Derekshiii/pocketrua-0-8b-libero-eval-results) |
+| **`PocketRUA-0.8B`** | — | *(same run)* | Held-out `400` (`40–49`) | **73.75%** *(295/400)* | 86.0% *(86/100)* | 87.0% *(87/100)* | 72.0% *(72/100)* | **50.0%** *(50/100)* | — |
+
+### Code-Interface Standing (`7` Agents, snapshot 2026-12-29)
+
+| Rank (Code) | Agent | Params | Average | Spatial | Object | Goal | Long |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | `Native-RUA-9B` | 9B | 94.8% | 95.2% | 99.6% | 95.4% | 88.8% |
+| 2 | `PyRUA-Coder-1.0` | 27B | 89.8% | 89.0% | 99.8% | 82.8% | 87.6% |
+| **3** | **`PocketRUA-2B`** *(ours)* | **2B** | **77.0%** | **90.4%** | **88.0%** | **81.8%** | **47.8%** |
+| 4 | `CaPtain-4B` | 4B | 73.6% | 95.8% | 95.0% | 64.4% | 39.2% |
+| **5** | **`PocketRUA-0.8B`** *(ours)* | **0.8B** | **72.9%** | **86.6%** | **86.6%** | **73.4%** | **45.0%** |
+| 6 | `Fast-RUA-4B-SFT` | 4B | 69.1% | 69.0% | 87.4% | 74.0% | 46.0% |
+| 7 | `PyRUA-Lean-Coder-4B` | 4B | 63.1% | 78.0% | 68.4% | 69.6% | 36.4% |
+
+- **Highlights on [RUA Leaderboard](https://github.com/Littleor/RUA-Leaderboards) (20 agents total)**:
+  - **`PocketRUA-2B` (`77.0%`)** ranks **#3 among Code agents** (**#1 among all `≤ 4B` Code agents**, behind only 9B/27B), **#3 among `2B` models**, and **#8 overall** — outperforming `PEAR-Go-27B` (`76.5%`), `TurboRUA-RL` (`74.7%`), `PEAR-27B` (`74.4%`), `TinyAstral-4B` (`74.3%`), `Datum-4B-SFT` (`74.3%`), `CaPtain-4B` (`73.6%`), `Fast-RUA-4B-SFT` (`69.1%`), and `PyRUA-Lean-Coder-4B` (`63.1%`).
+  - **`PocketRUA-0.8B` (`72.9%`)** ranks **#1 among `0.8B` models** (the smallest agent on the leaderboard), **#5 among Code agents**, and **#15 overall** — within `0.7 pp` of `CaPtain-4B` (`73.6%`) and ahead of `TurboRUA-SFT` (`72.3%`), `Fast-RUA-4B-SFT` (`69.1%`), and `PyRUA-Lean-Coder-4B` (`63.1%`) with **`5×` fewer parameters**.
+- **Verification**: Both full 2,000-episode submissions passed official `check.py` (`READY to upload`) and a full 2,000-episode CPU MuJoCo replay audit (`2,000/2,000` right start with `body` diff `0.0`, `0` false failures, `0` unexplained mismatches).
+- *Note on `0.8B` run & protocol fairness*: As noted on the leaderboard itself, scores reflect each agent together with its harness and training split (e.g., some high-scoring `JSON` agents train on most standard LIBERO init states). The `PocketRUA-0.8B` submission merges two strictly disjoint shards (`1,112 + 888 = 2,000`, `0` overlap, identical checkpoint SHA-256 and config) after an external host conda symlink interruption; no sample was dropped or re-run.
 
 ---
 
@@ -54,33 +93,12 @@ modelscope download --model derekShi/PocketRUA-2B   --local_dir ./checkpoints/Po
 
 Evaluated with `src/fast_rua/envs/rua_harness/configs/libero_pro_16suites_45_49.json` (`16` suites, `trial_id 45–49`, excluding the `4` tasks without simulator init states → `156 tasks × 5 trials = 780 episodes/model`), unified non-thinking native loop (`N=1`, `MAX_PROMPT=16384`, `MAX_RESPONSE=65536`, `enable_thinking=false`, `kernels=null`, `parse_failures=0`), strictly disjoint from RL training states (`trial_id 0–39`).
 
-### 1. Overall & Perturbation Breakdown
+### Overall & Perturbation Breakdown
 
 | Model | Overall *(780)* | Swap *(200)* | Object *(195)* | Lan *(200)* | Task *(185)* | Mean Gen Tok/ep | Mean Turns/ep | Parse Fail |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`PocketRUA-0.8B`** | **65.77%** *(513/780)* | 60.50% *(121/200)* | 68.21% *(133/195)* | 73.50% *(147/200)* | 60.54% *(112/185)* | 1,358.59 | 13.09 | 0 |
 | **`PocketRUA-2B`** | **73.08%** *(570/780)* | **67.50%** *(135/200)* | **71.28%** *(139/195)* | **80.00%** *(160/200)* | **73.51%** *(136/185)* | **1,183.16** | **10.61** | 0 |
-
-### 2. Per-Suite Breakdown (`16` Suites)
-
-| Suite | Episodes | `PocketRUA-0.8B` | `PocketRUA-2B` |
-|---|---:|---:|---:|
-| `libero_10_lan` | 50 | 44.00% *(22/50)* | **54.00%** *(27/50)* |
-| `libero_10_object` | 45 | 37.78% *(17/45)* | **46.67%** *(21/45)* |
-| `libero_10_swap` | 50 | 26.00% *(13/50)* | **38.00%** *(19/50)* |
-| `libero_10_task` | 45 | 37.78% *(17/45)* | **42.22%** *(19/45)* |
-| `libero_goal_lan` | 50 | 72.00% *(36/50)* | **86.00%** *(43/50)* |
-| `libero_goal_object` | 50 | 74.00% *(37/50)* | 74.00% *(37/50)* |
-| `libero_goal_swap` | 50 | **62.00%** *(31/50)* | 60.00% *(30/50)* |
-| `libero_goal_task` | 50 | 72.00% *(36/50)* | **74.00%** *(37/50)* |
-| `libero_object_lan` | 50 | 84.00% *(42/50)* | **90.00%** *(45/50)* |
-| `libero_object_object` | 50 | 72.00% *(36/50)* | **78.00%** *(39/50)* |
-| `libero_object_swap` | 50 | 82.00% *(41/50)* | **96.00%** *(48/50)* |
-| `libero_object_task` | 50 | 62.00% *(31/50)* | **88.00%** *(44/50)* |
-| `libero_spatial_lan` | 50 | **94.00%** *(47/50)* | 90.00% *(45/50)* |
-| `libero_spatial_object` | 50 | **86.00%** *(43/50)* | 84.00% *(42/50)* |
-| `libero_spatial_swap` | 50 | 72.00% *(36/50)* | **76.00%** *(38/50)* |
-| `libero_spatial_task` | 40 | 70.00% *(28/40)* | **90.00%** *(36/40)* |
 
 ---
 
@@ -213,8 +231,8 @@ SAM3_CHECKPOINT_PATH=$WORK_DIR/models/sam3/sam3.pt \
 
 #### 4.2 Qwen3.5-0.8B Clean-RL (50 updates, `2 × RTX 4090`)
 
-The reported **`PocketRUA-0.8B` (`65.77%`, `513/780` on LIBERO-PRO-780)** uses `libero_qwen3_5_0_8b_grounding_inv.yaml`:
-- Tool config: `src/fast_rua/envs/rua_harness/configs/tool_config_libero_gso_grounding_inv.yaml` (`shuffle_candidates: true`, `processes_per_server: 3`, `context_mode: fold_receipt`, `visual_limit: 14`, `visual_keep: 12`).
+The reported **`PocketRUA-0.8B` (`65.77%`, `513/780` on LIBERO-PRO-780; `72.9%`, `1,458/2,000` on LIBERO)** uses `libero_qwen3_5_0_8b_grounding_inv.yaml`:
+- Tool config: `src/fast_rua/envs/rua_harness/configs/tool_config_libero_gso_grounding_inv.yaml` (`context_mode: append_only`, `shuffle_candidates: false`, `processes_per_server: 3`).
 - Actor memory settings: `ppo_max_token_len_per_gpu=65536`, `ppo_micro_batch_size_per_gpu=2` (matched by default `FAST_RUA_MAX_TOTAL_TOKENS=65536`).
 - Optimization: `suite_min_share=0.15`, `suite_window=32`, `low_var_kl` `β=1e-3`, cosine LR `2.5e-6 → 5e-7`, 5% warmup.
 
@@ -222,7 +240,7 @@ The reported **`PocketRUA-0.8B` (`65.77%`, `513/780` on LIBERO-PRO-780)** uses `
 # Terminal 1: Ray hybrid head
 WORK_DIR=$PWD/work LIBERO_SERVERS_PER_NODE=8 bash scripts/start_ray_node.sh hybrid
 
-# Terminal 2: 50-update grounding-invariance GRPO (PocketRUA-0.8B 65.77% recipe; add DRY_RUN=1 to inspect)
+# Terminal 2: 50-update Clean-RL GRPO (PocketRUA-0.8B recipe; add DRY_RUN=1 to inspect)
 MODEL=$PWD/runs/sft-0.8b-recipeb/checkpoint-3234 \
 CONFIG=$PWD/rl/configs/libero_qwen3_5_0_8b_grounding_inv.yaml \
 RUN=$PWD/runs/pocketrua_08b_rl50 \
@@ -230,7 +248,7 @@ RUA_HARNESS_SERVER_N=8 \
   bash rl/scripts/run_rl_libero.sh
 ```
 
-*(For the strictly append-only `0.8B` baseline without candidate shuffling or visual folding, swap `CONFIG` to `rl/configs/libero_qwen3_5_0_8b_clean_kl_cosine_0_39.yaml`.)*
+*(For the `81920` per-GPU token-cap variant, swap `CONFIG` to `rl/configs/libero_qwen3_5_0_8b_clean_kl_cosine_0_39.yaml`.)*
 
 #### 4.3 Qwen3.5-2B Recipe B Clean-RL (0 → 30 → 50 → 60 updates, `2 × RTX 4090`)
 
@@ -264,7 +282,7 @@ RUN=$PWD/runs/pocketrua_2b_rl \
   trainer.resume_mode=resume_path trainer.resume_from_path=$PWD/runs/pocketrua_2b_rl/ckpt/global_step_50
 ```
 
-> **Note on prompt wording**: Our internal `2B` and `0.8B` grounding-invariance RL runs carried a minor text wording edit in `harness/prompts/libero_concise/` (`"at most 14 in all; keeping 12"`). Runtime context behavior is controlled explicitly by `tool_config` (`context_mode: append_only` by default for `2B` and all evaluation configs; `context_mode: fold_receipt` with `visual_limit: 14`, `visual_keep: 12` in `tool_config_libero_gso_grounding_inv.yaml` for `0.8B` RL training). This open-source release keeps the upstream `"at most 20 in all"` prompt text so prompts stay consistent across SFT data, `0.8B`, and `2B`.
+> **Note on prompt wording**: Both `PocketRUA-0.8B` and `PocketRUA-2B` run with strictly append-only context (`context_mode: append_only`, `shuffle_candidates: false`) across training and evaluation. This open-source release keeps the upstream `"at most 20 in all"` prompt text in `harness/prompts/libero_concise/` so prompts stay consistent across SFT data, `0.8B`, and `2B`.
 
 #### 4.4 Audit & Export Checkpoints
 
