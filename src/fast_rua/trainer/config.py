@@ -17,6 +17,12 @@ class PearFSDPEngineConfig(FSDPEngineConfig):
     allow_hsdp_replica_resize: bool = False
     # whether the kernels install the backend of the machine's GPU generation, beside what they install on any GPU
     use_gpu_backend: bool = False
+    # optimizer_offload_step streams the AdamW states through the device in chunks (StreamedAdamW)
+    # instead of loading the full state to the device for optimizer.step()
+    streamed_optimizer: bool = False
+    # Host storage dtype for StreamedAdamW moments (exp_avg, exp_avg_sq): "fp32" or "bf16"
+    # ("bf16" halves pinned CPU RAM and H2D/D2H bandwidth while keeping exact FP32 compute in GPU staging slots).
+    streamed_optimizer_dtype: str = "fp32"
 
     def __post_init__(self) -> None:
         super().__post_init__()

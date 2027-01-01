@@ -86,9 +86,16 @@ class PearFSDPEngine(FSDPEngineWithLMHead):
     def _build_model_optimizer(self) -> None:
         super()._build_model_optimizer()
 
-        # with the GPU backend, optimizer_offload_step streams the states through the device in chunks
-        if self.use_gpu_backend and self.engine_config.optimizer_offload_step:
-            self.streamed_adamw = StreamedAdamW(self.optimizer)
+        # optimizer_offload_step keeps the AdamW states on the host; streaming them through the device
+        # in chunks bounds both the device peak (no full-state load or foreach temporaries) and host churn
+        # on memory-tight cards, whether or not the family's GPU backend is installed.
+        if (
+            (self.use_gpu_backend or getattr(self.engine_config, "streamed_optimizer", False))
+            and self.engine_config.optimizer_offload_step
+            and type(self.optimizer) is torch.optim.AdamW
+        ):
+            state_dtype = getattr(self.engine_config, "streamed_optimizer_dtype", "fp32")
+            self.streamed_adamw = StreamedAdamW(self.optimizer, state_dtype=state_dtype)
 
     def _build_module(self) -> torch.nn.Module:
         # here, not in the config class: the driver builds that too, and would import the kernels to ask them
@@ -177,31 +184,31 @@ class PearFSDPEngine(FSDPEngineWithLMHead):
 class StreamedAdamW:
     """AdamW's step with its host-resident states streamed through the device in chunks, the update torch's own."""
 
-    CHUNK_BYTES = 2 << 30  # host state bytes (exp_avg + exp_avg_sq) per chunk
-    SLOTS = 3  # staging buffers on the device: one loading, one updating, one writing back
+    CHUNK_BYTES = 1 << 30  # FP32 compute bytes (exp_avg + exp_avg_sq) per chunk
+    SLOTS = 2  # staging buffers on the device (double-buffered H2D/compute/D2H)
 
-    # The states of a chunk come in on one stream while the compute stream updates the previous chunk with the
-    # multi-tensor AdamW that AdamW.step runs (its updates are per tensor, so chunking changes nothing) and another
-    # stream writes the chunk before back; the step counters stay on the host, so the bias corrections need no sync.
-    def __init__(self, optimizer: torch.optim.AdamW):
+    def __init__(self, optimizer: torch.optim.AdamW, state_dtype: str = "fp32"):
         (group,) = optimizer.param_groups
         if group["fused"] or group["foreach"] is False:
             raise ValueError("the streamed AdamW step runs torch's multi-tensor AdamW, not a fused or for-loop one")
+        if state_dtype not in ("fp32", "bf16"):
+            raise ValueError(f"Unsupported streamed_optimizer_dtype={state_dtype!r} (expected 'fp32' or 'bf16')")
 
         self.optimizer = optimizer
+        self.host_dtype = torch.bfloat16 if state_dtype == "bf16" else None
         self.h2d = torch.cuda.Stream()
         self.d2h = torch.cuda.Stream()
 
-        # the states exist before the first step, as AdamW makes them (zero moments, the step counters on the host),
-        # so that it streams too: made on the device by the stock step, then offloaded, they would peak the device's
-        # memory and pin the host's
-        for p in group["params"]:
-            if p.requires_grad:
-                optimizer.state[p] = {
-                    "step": torch.tensor(0.0, dtype=torch.float32),
-                    "exp_avg": self.zeros(p),
-                    "exp_avg_sq": self.zeros(p),
-                }
+        # Pre-allocate zero states in pinned host memory before step 1 so AdamW never spikes device VRAM.
+        if not optimizer.state:
+            for p in group["params"]:
+                if p.requires_grad:
+                    dt = self.host_dtype if self.host_dtype is not None else self.local(p).dtype
+                    optimizer.state[p] = {
+                        "step": torch.tensor(0.0, dtype=torch.float32),
+                        "exp_avg": self.zeros(p, dtype=dt),
+                        "exp_avg_sq": self.zeros(p, dtype=dt),
+                    }
 
     def is_ready(self) -> bool:
         """Whether every state is on the host."""
@@ -218,18 +225,23 @@ class StreamedAdamW:
         chunks = self.chunks(params)
         offsets = [self.offsets(chunk) for chunk in chunks]
 
-        # the staging slots are allocated on the compute stream (a side stream's blocks would stay reserved for that
-        # stream after the step); the copies into a slot wait for the write-back that last read it
         compute = torch.cuda.current_stream()
         capacity = max(total for _, total in offsets)
-        buffers = [
-            torch.empty(capacity, device="cuda", dtype=torch.float32) for _ in range(min(self.SLOTS, len(chunks)))
-        ]
-        freed = [None] * len(buffers)
-        self.h2d.wait_stream(compute)  # the gradients are final, the slots allocated
+        n_slots = min(self.SLOTS, len(chunks))
+        # FP32 staging slots always match exact AdamW compute precision; BF16 DMA slots are used only when any
+        # state tensor is stored in BF16 on the host, avoiding synchronous CPU dtype conversions.
+        buffers = [torch.empty(capacity, device="cuda", dtype=torch.float32) for _ in range(n_slots)]
+        needs_bf16 = any(self.local(self.optimizer.state[p]["exp_avg"]).dtype == torch.bfloat16 for p in params)
+        raw_buffers = (
+            [torch.empty(capacity, device="cuda", dtype=torch.bfloat16) for _ in range(n_slots)]
+            if needs_bf16
+            else None
+        )
+        freed = [None] * n_slots
+        self.h2d.wait_stream(compute)
 
         def load(i):
-            slot = i % len(buffers)
+            slot = i % n_slots
             with torch.cuda.stream(self.h2d):
                 if freed[slot] is not None:
                     self.h2d.wait_event(freed[slot])
@@ -237,10 +249,19 @@ class StreamedAdamW:
                 for p, (offset, n) in zip(chunks[i], offsets[i][0], strict=True):
                     state = self.optimizer.state[p]
                     exp_avg, exp_avg_sq = self.local(state["exp_avg"]), self.local(state["exp_avg_sq"])
-                    m = buffers[slot][offset : offset + n].view_as(exp_avg)
-                    v = buffers[slot][offset + n : offset + 2 * n].view_as(exp_avg_sq)
-                    m.copy_(exp_avg, non_blocking=True)
-                    v.copy_(exp_avg_sq, non_blocking=True)
+                    m = buffers[slot][offset : offset + n].view(exp_avg.shape)
+                    v = buffers[slot][offset + n : offset + 2 * n].view(exp_avg_sq.shape)
+                    if exp_avg.dtype == torch.bfloat16:
+                        rb = raw_buffers[slot]
+                        mb = rb[offset : offset + n].view(exp_avg.shape)
+                        vb = rb[offset + n : offset + 2 * n].view(exp_avg_sq.shape)
+                        mb.copy_(exp_avg, non_blocking=True)
+                        vb.copy_(exp_avg_sq, non_blocking=True)
+                        m.copy_(mb)
+                        v.copy_(vb)
+                    else:
+                        m.copy_(exp_avg, non_blocking=True)
+                        v.copy_(exp_avg_sq, non_blocking=True)
                     staged.append((m, v))
                 loaded = torch.cuda.Event()
                 loaded.record(self.h2d)
@@ -248,11 +269,11 @@ class StreamedAdamW:
             return staged, loaded
 
         beta1, beta2 = group["betas"]
-        pending = [load(i) for i in range(len(buffers) - 1)]
+        pending = [load(i) for i in range(n_slots - 1)]
 
         for i, chunk in enumerate(chunks):
-            if i + len(buffers) - 1 < len(chunks):
-                pending.append(load(i + len(buffers) - 1))
+            if i + n_slots - 1 < len(chunks):
+                pending.append(load(i + n_slots - 1))
             staged, loaded = pending.pop(0)
             compute.wait_event(loaded)
             _multi_tensor_adam(
@@ -278,21 +299,32 @@ class StreamedAdamW:
             )
             updated = torch.cuda.Event()
             updated.record(compute)
+            slot = i % n_slots
             with torch.cuda.stream(self.d2h):
                 self.d2h.wait_event(updated)
-                for p, (m, v) in zip(chunk, staged, strict=True):
+                for p, (m, v), (offset, n) in zip(chunk, staged, offsets[i][0], strict=True):
                     state = self.optimizer.state[p]
-                    self.local(state["exp_avg"]).copy_(m, non_blocking=True)
-                    self.local(state["exp_avg_sq"]).copy_(v, non_blocking=True)
+                    exp_avg, exp_avg_sq = self.local(state["exp_avg"]), self.local(state["exp_avg_sq"])
+                    if exp_avg.dtype == torch.bfloat16:
+                        rb = raw_buffers[slot]
+                        mb = rb[offset : offset + n].view(exp_avg.shape)
+                        vb = rb[offset + n : offset + 2 * n].view(exp_avg_sq.shape)
+                        mb.copy_(m)
+                        vb.copy_(v)
+                        exp_avg.copy_(mb, non_blocking=True)
+                        exp_avg_sq.copy_(vb, non_blocking=True)
+                    else:
+                        exp_avg.copy_(m, non_blocking=True)
+                        exp_avg_sq.copy_(v, non_blocking=True)
                 written = torch.cuda.Event()
                 written.record(self.d2h)
-            freed[i % len(buffers)] = written
+            freed[slot] = written
 
-        compute.wait_stream(self.d2h)  # the slots return to the compute stream's pool after the write-backs
-        self.d2h.synchronize()  # the next step's copies read the host states again
+        compute.wait_stream(self.d2h)
+        self.d2h.synchronize()
 
     def chunks(self, params: list) -> list:
-        """The parameters in order, cut where a chunk's host states reach CHUNK_BYTES."""
+        """The parameters in order, cut where a chunk's FP32 staging bytes reach CHUNK_BYTES."""
         chunks, current, size = [], [], 0
 
         for p in params:
@@ -318,12 +350,10 @@ class StreamedAdamW:
         return offsets, total
 
     @classmethod
-    def zeros(cls, param: torch.Tensor) -> torch.Tensor:
+    def zeros(cls, param: torch.Tensor, dtype: torch.dtype | None = None) -> torch.Tensor:
         """A zero state of the parameter in pinned host memory, with the parameter's placements."""
         local = cls.local(param)
-        zeros = torch.zeros(local.shape, dtype=local.dtype, pin_memory=True)
-        # the parameter's spec around the local zeros, as DTensor.to leaves a state (from_local would move a host tensor
-        # to the mesh's device)
+        zeros = torch.zeros(local.shape, dtype=dtype or local.dtype, pin_memory=True)
         return DTensor(zeros, param._spec, requires_grad=False) if isinstance(param, DTensor) else zeros
 
     @staticmethod
